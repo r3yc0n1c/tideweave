@@ -152,6 +152,7 @@ func (w *World) Step(dt float32) {
 			b.Pos.Y = WorldHeight - 0.5
 		}
 	}
+	w.stepShrines(dt)
 }
 
 // speciesForces adds species-specific boat interactions.

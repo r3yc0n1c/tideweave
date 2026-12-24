@@ -108,7 +108,7 @@ func (w *World) Pulse(slot int) bool {
 	if relayed {
 		w.emit(EventRelayChain, uint8(slot), float32(chain), pl.Pos)
 		if chain >= 3 {
-			w.spawnStar(pl.Pos)
+			w.spawnStar(pl.Pos, StarKindRelay)
 		}
 	}
 	return true
@@ -251,18 +251,6 @@ func (w *World) nearestUnlitShrine(p Vec2) (Vec2, bool) {
 		}
 	}
 	return pos, found
-}
-
-// shortcut: stars append only, MST edges recompute in TW-106.
-func (w *World) spawnStar(pos Vec2) {
-	if w.StarCount < MaxStars {
-		w.Stars[w.StarCount].Pos = pos
-		w.StarCount++
-		return
-	}
-	w.nextStar %= MaxStars
-	w.Stars[w.nextStar].Pos = pos
-	w.nextStar = (w.nextStar + 1) % MaxStars
 }
 
 func (w *World) emit(typ, slot uint8, param float32, pos Vec2) {
