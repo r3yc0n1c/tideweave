@@ -23,7 +23,7 @@
 - **Scope:** `Makefile`, `.env.example`, `.gitignore`, `server/go.mod`, `server/cmd/server/main.go`, `client/` (Vite + TypeScript + Tailwind v4), `docs/protocol.md`.
 - **Acceptance Criteria:**
   - `GET /healthz` returns `200 {"status":"ok"}` with CORS restricted to `FRONTEND_ORIGIN`.
-  - `make dev` runs Go (`:8080`) and Vite (`:5173`) concurrently and cleanly terminates both on `SIGINT`.
+  - `make dev` runs Go (`:51337`) and Vite (`:31337`) concurrently and cleanly terminates both on `SIGINT`.
   - `make test` executes `go test ./...` and `pnpm --dir client typecheck`.
 - **Verify:** `make test && curl -sf http://localhost:8080/healthz`
 
