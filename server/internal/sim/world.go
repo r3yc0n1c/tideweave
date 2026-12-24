@@ -28,11 +28,12 @@ type Boid struct {
 }
 
 type Player struct {
-	Pos      Vec2
-	Vel      Vec2
-	Target   Vec2
-	Active   bool
-	TurnHist [24]Vec2
+	Pos          Vec2
+	Vel          Vec2
+	Target       Vec2
+	Active       bool
+	PulseReadyAt float32
+	TurnHist     [24]Vec2
 }
 
 type Shrine struct {
@@ -94,6 +95,10 @@ type World struct {
 	Seed  int64
 	Time  float32
 	Phase uint8
+
+	nextRipple       int
+	resonanceReadyAt float32
+	nextStar         int
 }
 
 // NewWorld builds a deterministic world from seed.
