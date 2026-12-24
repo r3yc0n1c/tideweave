@@ -20,6 +20,8 @@ func (w *World) Step(dt float32) {
 	}
 	w.Time += dt
 	w.EventCount = 0
+	w.stepPlayers(dt)
+	w.stepRipples()
 
 	w.Grid.Reset()
 	for i := 0; i < BoidCount; i++ {
@@ -178,7 +180,7 @@ func (w *World) speciesForces(b Boid, a Vec2) Vec2 {
 			}
 		}
 	}
-	return a
+	return w.rippleForces(b, a)
 }
 
 func boatSpeed(pl *Player) float32 {
