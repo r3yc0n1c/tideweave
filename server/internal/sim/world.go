@@ -66,7 +66,8 @@ type Vortex struct {
 }
 
 type Star struct {
-	Pos Vec2
+	Pos  Vec2
+	Kind uint8
 }
 
 type Edge struct {
@@ -94,6 +95,11 @@ type World struct {
 	Events     [MaxEvents]Event
 	EventCount int
 	StarCount  int
+	EdgeCount  int
+
+	ConstellationDirty bool
+	ShrinesLit         int
+	OnShrineBloom      func(slot int, pos Vec2)
 
 	Seed  int64
 	Time  float32
@@ -101,7 +107,8 @@ type World struct {
 
 	nextRipple       int
 	resonanceReadyAt float32
-	nextStar         int
+	allBloomed       bool
+	allBloomedAt     float32
 }
 
 // NewWorld builds a deterministic world from seed.
