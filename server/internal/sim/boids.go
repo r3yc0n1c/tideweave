@@ -21,6 +21,7 @@ func (w *World) Step(dt float32) {
 	w.Time += dt
 	w.EventCount = 0
 	w.stepPlayers(dt)
+	w.stepVortices(dt)
 	w.stepRipples()
 
 	w.Grid.Reset()
@@ -180,7 +181,8 @@ func (w *World) speciesForces(b Boid, a Vec2) Vec2 {
 			}
 		}
 	}
-	return w.rippleForces(b, a)
+	a = w.rippleForces(b, a)
+	return w.vortexForces(b, a)
 }
 
 func boatSpeed(pl *Player) float32 {
