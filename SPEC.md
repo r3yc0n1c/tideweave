@@ -74,6 +74,7 @@ tideweave/
 Compute 2D Simplex scalar potential $\psi(x, y, t)$ (scale $s = 0.0018$, time drift $0.08t$) and derive velocity via central finite differences ($\epsilon = 10^{-3}$):
 $$\mathbf{v}_{\text{curl}}(x, y, t) = \left( \frac{\psi(x, y+\epsilon, t) - \psi(x, y-\epsilon, t)}{2\epsilon},\; -\frac{\psi(x+\epsilon, y, t) - \psi(x-\epsilon, y, t)}{2\epsilon} \right)$$
 Guarantees $\nabla \cdot \mathbf{v}_{\text{curl}} = 0$ (continuous swirling eddies, zero entity sinks).
+Time-drift convention (Go server and TS client must match): $\psi(x, y, t) = \text{simplex2}(x s + 0.08 t,\; y s + 0.08 t)$.
 
 #### 3.2 Intrusive Flat-Array Spatial Hash Grid
 Each tick:
