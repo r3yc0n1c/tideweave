@@ -1,30 +1,59 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
 	"log/slog"
 	"net/http"
 	"os"
+	"os/signal"
+	"syscall"
 	"time"
+
+	"github.com/r3yc0n1c/tideweave/server/internal/config"
 )
 
 func main() {
-	port := envOr("PORT", "51337")
-	frontendOrigin := envOr("FRONTEND_ORIGIN", "http://localhost:31337")
-
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
 	slog.SetDefault(logger)
 
+	cfg, err := config.Load()
+	if err != nil {
+		slog.Error("invalid config", "err", err)
+		os.Exit(1)
+	}
+
 	srv := &http.Server{
-		Addr:              ":" + port,
-		Handler:           newHandler(frontendOrigin),
+		Addr:              ":" + cfg.Port,
+		Handler:           newHandler(cfg.FrontendOrigin),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 
-	slog.Info("tideweave server listening", "addr", srv.Addr, "frontend_origin", frontendOrigin)
-	if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
-		slog.Error("server failed", "err", err)
-		os.Exit(1)
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+
+	errCh := make(chan error, 1)
+	go func() {
+		slog.Info("tideweave server listening", "addr", srv.Addr, "env", cfg.Env)
+		errCh <- srv.ListenAndServe()
+	}()
+
+	select {
+	case err := <-errCh:
+		if err != nil && !errors.Is(err, http.ErrServerClosed) {
+			slog.Error("server failed", "err", err)
+			os.Exit(1)
+		}
+	case <-ctx.Done():
+		slog.Info("shutting down")
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		if err := srv.Shutdown(shutdownCtx); err != nil {
+			slog.Error("graceful shutdown failed", "err", err)
+			os.Exit(1)
+		}
+		slog.Info("server stopped")
 	}
 }
 
@@ -51,11 +80,4 @@ func withCORS(allowedOrigin string, next http.Handler) http.Handler {
 		}
 		next.ServeHTTP(w, r)
 	})
-}
-
-func envOr(key, fallback string) string {
-	if v := os.Getenv(key); v != "" {
-		return v
-	}
-	return fallback
 }
