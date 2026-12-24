@@ -28,12 +28,15 @@ type Boid struct {
 }
 
 type Player struct {
-	Pos          Vec2
-	Vel          Vec2
-	Target       Vec2
-	Active       bool
-	PulseReadyAt float32
-	TurnHist     [24]Vec2
+	Pos           Vec2
+	Vel           Vec2
+	Target        Vec2
+	Active        bool
+	PulseReadyAt  float32
+	VortexReadyAt float32
+	TurnHist      [24]Vec2
+	TurnNext      uint8
+	TurnLen       uint8
 }
 
 type Shrine struct {
