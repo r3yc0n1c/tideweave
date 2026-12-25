@@ -8,7 +8,7 @@ const (
 	vortexMinSpeed      = 65.0
 	vortexCooldown      = 3.5
 	vortexCoreRadius    = 75.0
-	vortexCirculation   = 42000.0
+	VortexCirculation   = 42000.0
 	vortexLifetime      = 5.0
 	vortexCutoff        = 320.0
 	vortexFalloffStart  = 240.0
@@ -134,7 +134,7 @@ func (w *World) detectVortex(pl *Player, slot uint8, dt float32) {
 	}
 	centroid := Vec2{X: cx / vortexTurnSamples, Y: cy / vortexTurnSamples}
 
-	gamma := float32(vortexCirculation)
+	gamma := float32(VortexCirculation)
 	if turnSum < 0 {
 		gamma = -gamma
 	}

@@ -32,6 +32,10 @@ type Player struct {
 	Vel           Vec2
 	Target        Vec2
 	Active        bool
+	Gliding       bool
+	Speaking      bool
+	Drifting      bool
+	CosmeticID    uint8
 	PulseReadyAt  float32
 	VortexReadyAt float32
 	TurnHist      [24]Vec2
