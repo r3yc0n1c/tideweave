@@ -46,7 +46,7 @@ function clamp(value: number, lo: number, hi: number): number {
 }
 
 // Divergence-free 2D curl noise from a time-varying stream function.
-function curlFlow(
+export function curlFlow(
   x: number,
   y: number,
   t: number,
