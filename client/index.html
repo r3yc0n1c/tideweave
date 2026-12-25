@@ -8,7 +8,12 @@
   <body class="m-0 overflow-hidden bg-[#09090b] text-zinc-100 select-none">
     <canvas id="lake" class="block h-dvh w-dvw touch-none"></canvas>
     <div id="status-pill" class="pointer-events-none fixed bottom-6 left-1/2 -translate-x-1/2 rounded-full border border-zinc-800 bg-zinc-950/80 px-4 py-1.5 text-xs tracking-wide text-zinc-300 backdrop-blur">
-      Warming up the lake…
+      Warming up the lake… glide while you wait
+    </div>
+    <div id="join-controls" class="fixed top-6 left-1/2 flex -translate-x-1/2 gap-2" hidden>
+      <button id="join-btn" class="rounded-full border border-amber-400/40 bg-amber-500/15 px-5 py-2 text-sm text-amber-200 backdrop-blur transition hover:bg-amber-500/25">
+        Join the Lake
+      </button>
     </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
