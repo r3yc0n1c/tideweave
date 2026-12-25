@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/r3yc0n1c/tideweave/server/internal/config"
+	"github.com/r3yc0n1c/tideweave/server/internal/room"
 )
 
 func main() {
@@ -64,6 +65,8 @@ func newHandler(allowedOrigin string) http.Handler {
 		w.WriteHeader(http.StatusOK)
 		_ = json.NewEncoder(w).Encode(map[string]string{"status": "ok"})
 	})
+	hub := room.NewHub(room.Config{AllowedOrigins: []string{allowedOrigin}})
+	mux.HandleFunc("GET /ws", hub.ServeWS)
 	return withCORS(allowedOrigin, mux)
 }
 
