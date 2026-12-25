@@ -14,7 +14,7 @@ const (
 	rippleSpeed           = 220.0
 	rippleLifetime        = 2.6
 	rippleSigma           = 28.0
-	rippleLambda          = 0.9
+	RippleDecay           = 0.9
 	rippleRelayDistance   = 45.0
 	rippleMaxChain        = 8
 	rippleSpeedPerChain   = 0.12
@@ -56,7 +56,7 @@ func rippleAmplitude(rip *Ripple, at Vec2, now float32) float32 {
 	d := float32(math.Sqrt(float64(dx*dx + dy*dy)))
 	dr := d - rippleSpeed*rippleChainScale(rip.ChainCount)*age
 	amp := math.Exp(-float64(dr*dr) / (2 * rippleSigma * rippleSigma))
-	return float32(amp * math.Exp(-float64(rippleLambda*age)))
+	return float32(amp * math.Exp(-float64(RippleDecay*age)))
 }
 
 // Pulse fires a player's ripple if its cooldown is ready.

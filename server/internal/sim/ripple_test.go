@@ -8,9 +8,10 @@ import (
 func TestBoatCriticallyDampedSteeringAndIdleDrag(t *testing.T) {
 	w := NewWorld(1)
 	w.Players[0] = Player{
-		Pos:    Vec2{X: 200, Y: 200},
-		Target: Vec2{X: 800, Y: 200},
-		Active: true,
+		Pos:     Vec2{X: 200, Y: 200},
+		Target:  Vec2{X: 800, Y: 200},
+		Active:  true,
+		Gliding: true,
 	}
 	prevX := w.Players[0].Pos.X
 	for tick := 0; tick < 120; tick++ {
@@ -35,6 +36,7 @@ func TestBoatCriticallyDampedSteeringAndIdleDrag(t *testing.T) {
 	idle.Players[1] = Player{
 		Pos:    Vec2{X: 600, Y: 600},
 		Vel:    Vec2{X: 100, Y: 0},
+		Target: Vec2{X: 800, Y: 600},
 		Active: true,
 	}
 	prevSpeed := boatSpeed(&idle.Players[1])
@@ -45,6 +47,22 @@ func TestBoatCriticallyDampedSteeringAndIdleDrag(t *testing.T) {
 			t.Fatalf("idle drag not smooth at tick %d: speed %f from %f", tick, sp, prevSpeed)
 		}
 		prevSpeed = sp
+	}
+}
+
+func TestPlayerGlidingFlagControlsSteeringAndIdle(t *testing.T) {
+	idle := NewWorld(1)
+	idle.Players[0] = Player{Pos: Vec2{X: 400, Y: 400}, Vel: Vec2{X: 100, Y: 0}, Active: true}
+	idle.Step(Dt)
+	if idle.Players[0].Vel.X < 50 {
+		t.Fatalf("default non-gliding player did not idle: vx=%f", idle.Players[0].Vel.X)
+	}
+
+	steer := NewWorld(1)
+	steer.Players[0] = Player{Pos: Vec2{X: 400, Y: 400}, Active: true, Gliding: true}
+	steer.Step(Dt)
+	if steer.Players[0].Vel.X > -100 {
+		t.Fatalf("gliding player with zero target did not steer: vx=%f", steer.Players[0].Vel.X)
 	}
 }
 

@@ -18,17 +18,17 @@ func (w *World) stepPlayers(dt float32) {
 		if !pl.Active {
 			continue
 		}
-		if pl.Target.X == 0 && pl.Target.Y == 0 {
+		if pl.Gliding {
+			ax := float32(boatStiffness)*(pl.Target.X-pl.Pos.X) - boatDamping*pl.Vel.X
+			ay := float32(boatStiffness)*(pl.Target.Y-pl.Pos.Y) - boatDamping*pl.Vel.Y
+			pl.Vel.X += ax * dt
+			pl.Vel.Y += ay * dt
+		} else {
 			pl.Vel.X *= boatIdleDrag
 			pl.Vel.Y *= boatIdleDrag
 			fx, fy := w.Curl.Velocity(pl.Pos.X, pl.Pos.Y, w.Time)
 			pl.Vel.X += fx * boatCurlDrift * dt
 			pl.Vel.Y += fy * boatCurlDrift * dt
-		} else {
-			ax := float32(boatStiffness)*(pl.Target.X-pl.Pos.X) - boatDamping*pl.Vel.X
-			ay := float32(boatStiffness)*(pl.Target.Y-pl.Pos.Y) - boatDamping*pl.Vel.Y
-			pl.Vel.X += ax * dt
-			pl.Vel.Y += ay * dt
 		}
 		sp := boatSpeed(pl)
 		if sp > boatMaxSpeed {
