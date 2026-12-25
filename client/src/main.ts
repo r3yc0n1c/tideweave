@@ -1,7 +1,9 @@
 import "./style.css";
 import { Camera } from "./render/camera";
 import { LakeRenderer } from "./render/canvas";
+import { DebugOverlay, parseDebugEnabled } from "./render/debugOverlay";
 import { PracticePond } from "./practice/pond";
+import { WsClient } from "./net/wsClient";
 
 const API_ORIGIN = import.meta.env.VITE_API_ORIGIN ?? "http://localhost:51337";
 const pill = document.getElementById("status-pill");
@@ -14,6 +16,44 @@ const renderer = new LakeRenderer(canvas);
 const camera = new Camera(canvas.clientWidth || window.innerWidth, canvas.clientHeight || window.innerHeight);
 const pond = new PracticePond(204);
 camera.snapTo(pond.boat.x, pond.boat.y);
+
+let debugWs: WsClient | null = null;
+const overlay = new DebugOverlay({
+  initialEnabled: parseDebugEnabled(window.location.search),
+  onToggle: (enabled) => {
+    if (enabled) ensureDebugSocket();
+    debugWs?.sendDebugToggle(enabled);
+  },
+  getTelemetry: () => ({
+    wsBytesPerSecond: debugWs?.bytesPerSecond ?? 0,
+    snapshotJitterMs: debugWs?.snapshotJitterMs ?? 0,
+    iceTransport: "n/a",
+  }),
+});
+
+function ensureDebugSocket(): void {
+  if (debugWs) return;
+  const url = new URL("/ws", API_ORIGIN);
+  url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
+  url.searchParams.set("room", "quick");
+  url.searchParams.set("user_id", `debug-${Math.random().toString(36).slice(2, 8)}`);
+  const ws = new WsClient(url.toString(), {
+    onOpen: () => {
+      if (overlay.enabled) ws.sendDebugToggle(true);
+    },
+    onDebugMetrics: (metrics) => overlay.setServerMetrics(metrics),
+    onClose: () => {
+      if (debugWs === ws) debugWs = null;
+    },
+  });
+  debugWs = ws;
+  ws.connect();
+}
+
+window.addEventListener("keydown", (event) => {
+  overlay.handleKeyDown(event);
+});
+if (overlay.enabled) ensureDebugSocket();
 
 let target: { x: number; y: number } | null = null;
 let pointerDownAt = 0;
@@ -76,7 +116,7 @@ function frame(now: number): void {
   lastFrame = now;
   pond.step(dt, target ?? undefined);
   camera.follow(pond.boat.x, pond.boat.y, dt);
-  renderer.render(pond, camera);
+  renderer.render(pond, camera, overlay);
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

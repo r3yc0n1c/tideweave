@@ -1,4 +1,5 @@
 import { Camera, WORLD_HEIGHT, WORLD_WIDTH } from "./camera";
+import type { DebugOverlay } from "./debugOverlay";
 
 const DPR_CAP = 2;
 
@@ -21,6 +22,8 @@ export interface LakeRipple {
   y: number;
   radius: number;
   life: number;
+  resonant?: boolean;
+  chainCount?: number;
 }
 
 export interface LakeVortex {
@@ -28,6 +31,12 @@ export interface LakeVortex {
   y: number;
   radius: number;
   life: number;
+  strength?: number;
+}
+
+export interface LakeConstellation {
+  stars: readonly { x: number; y: number }[];
+  edges: readonly (readonly [number, number])[];
 }
 
 // Mode-agnostic frame: PracticePond, interpolated snapshots, or inspector views.
@@ -36,6 +45,8 @@ export interface LakeFrame {
   boids: readonly LakeBoid[];
   ripples: readonly LakeRipple[];
   vortices: readonly LakeVortex[];
+  time?: number;
+  constellation?: LakeConstellation;
 }
 
 export class LakeRenderer {
@@ -57,7 +68,7 @@ export class LakeRenderer {
     this.canvas.height = Math.round(h * this.dpr);
   }
 
-  render(frame: LakeFrame, cam: Camera): void {
+  render(frame: LakeFrame, cam: Camera, overlay?: DebugOverlay): void {
     const ctx = this.ctx;
     const w = cam.viewWidth;
     const h = cam.viewHeight;
@@ -155,5 +166,7 @@ export class LakeRenderer {
     ctx.arc(6, 0, 4.5, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
+
+    overlay?.render(ctx, frame, cam, this.dpr);
   }
 }
