@@ -1,13 +1,22 @@
 import { Camera, WORLD_HEIGHT, WORLD_WIDTH } from "./camera";
 import type { DebugOverlay } from "./debugOverlay";
+import { SpriteAtlas, drawSprite } from "./assets";
+import {
+  SHRINE_POSITIONS,
+  drawKoi,
+  drawLotusShrine,
+  drawShoreline,
+} from "./creatures";
 
 const DPR_CAP = 2;
+const TAU = Math.PI * 2;
 
 export interface LakeBoat {
   x: number;
   y: number;
   vx: number;
   vy: number;
+  cosmeticId?: number;
 }
 
 export interface LakeBoid {
@@ -15,6 +24,7 @@ export interface LakeBoid {
   y: number;
   vx: number;
   vy: number;
+  species?: number;
 }
 
 export interface LakeRipple {
@@ -45,12 +55,15 @@ export interface LakeFrame {
   boids: readonly LakeBoid[];
   ripples: readonly LakeRipple[];
   vortices: readonly LakeVortex[];
+  shrines?: readonly number[];
   time?: number;
   constellation?: LakeConstellation;
 }
 
 export class LakeRenderer {
   private ctx: CanvasRenderingContext2D;
+  private readonly atlas = new SpriteAtlas();
+  private boatHeading = 0;
   dpr = 1;
 
   constructor(private canvas: HTMLCanvasElement) {
@@ -58,6 +71,7 @@ export class LakeRenderer {
     if (!ctx) throw new Error("Canvas 2D context unavailable");
     this.ctx = ctx;
     this.resize();
+    void this.atlas.loadManifest();
   }
 
   resize(): void {
@@ -109,6 +123,10 @@ export class LakeRenderer {
     ctx.lineWidth = 16;
     ctx.strokeRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
 
+    const time = frame.time ?? 0;
+    const atlas = this.atlas;
+    drawShoreline(ctx, atlas, time);
+
     for (const r of frame.ripples) {
       const alpha = Math.max(0, r.life / 1.6) * 0.7;
       ctx.strokeStyle = `rgba(186, 230, 253, ${alpha})`;
@@ -119,7 +137,23 @@ export class LakeRenderer {
     }
 
     for (const v of frame.vortices) {
-      const alpha = Math.min(1, v.life / 2) * 0.45;
+      const lifeAlpha = Math.min(1, v.life / 2);
+      const rotation = time * 1.6 + v.x * 0.01;
+      if (
+        drawSprite(
+          ctx,
+          atlas,
+          "vortex_twirl",
+          v.x,
+          v.y,
+          rotation,
+          lifeAlpha * 0.6,
+          v.radius / 128,
+        )
+      ) {
+        continue;
+      }
+      const alpha = lifeAlpha * 0.45;
       ctx.strokeStyle = `rgba(56, 189, 248, ${alpha})`;
       ctx.lineWidth = 5;
       for (let arm = 0; arm < 3; arm++) {
@@ -137,35 +171,50 @@ export class LakeRenderer {
       }
     }
 
-    for (const b of frame.boids) {
-      const angle = Math.atan2(b.vy, b.vx);
+    for (let i = 0; i < SHRINE_POSITIONS.length; i++) {
+      const pos = SHRINE_POSITIONS[i];
+      drawLotusShrine(ctx, atlas, pos.x, pos.y, frame.shrines?.[i] ?? 0, time);
+    }
+
+    for (let i = 0; i < frame.boids.length; i++) {
+      drawKoi(ctx, frame.boids[i], i, time, atlas);
+    }
+
+    const boat = frame.boat;
+    if (Math.hypot(boat.vx, boat.vy) > 5) {
+      this.boatHeading = Math.atan2(boat.vy, boat.vx);
+    }
+    const boatRotation = this.boatHeading;
+    const skiffKey = boat.cosmeticId === 1 ? "skiff_jade" : "skiff_amber";
+    if (!drawSprite(ctx, atlas, skiffKey, boat.x, boat.y, boatRotation, 1, 1)) {
       ctx.save();
-      ctx.translate(b.x, b.y);
-      ctx.rotate(angle);
-      ctx.fillStyle = "rgba(251, 191, 36, 0.75)";
+      ctx.translate(boat.x, boat.y);
+      ctx.rotate(boatRotation);
+      ctx.shadowColor = "rgba(251, 191, 36, 0.8)";
+      ctx.shadowBlur = 18;
+      ctx.fillStyle = "#f59e0b";
       ctx.beginPath();
-      ctx.ellipse(0, 0, 9, 4, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 0, 26, 12, 0, 0, TAU);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = "#fef3c7";
+      ctx.beginPath();
+      ctx.arc(6, 0, 4.5, 0, TAU);
       ctx.fill();
       ctx.restore();
     }
 
-    const boat = frame.boat;
-    const heading = Math.atan2(boat.vy, boat.vx);
-    ctx.save();
-    ctx.translate(boat.x, boat.y);
-    if (Math.hypot(boat.vx, boat.vy) > 5) ctx.rotate(heading);
-    ctx.shadowColor = "rgba(251, 191, 36, 0.8)";
-    ctx.shadowBlur = 18;
-    ctx.fillStyle = "#f59e0b";
-    ctx.beginPath();
-    ctx.ellipse(0, 0, 26, 12, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.shadowBlur = 0;
-    ctx.fillStyle = "#fef3c7";
-    ctx.beginPath();
-    ctx.arc(6, 0, 4.5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
+    const bowX = boat.x + Math.cos(boatRotation) * 24;
+    const bowY = boat.y + Math.sin(boatRotation) * 24;
+    if (!drawSprite(ctx, atlas, "glow_soft", bowX, bowY, 0, 0.75, 0.6, "#fbbf24")) {
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      ctx.fillStyle = "rgba(251, 191, 36, 0.35)";
+      ctx.beginPath();
+      ctx.arc(bowX, bowY, 18, 0, TAU);
+      ctx.fill();
+      ctx.restore();
+    }
 
     overlay?.render(ctx, frame, cam, this.dpr);
   }

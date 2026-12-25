@@ -1,0 +1,37 @@
+{
+  "skiff_amber": {
+    "src": "/assets/skiff_amber.webp",
+    "pivot": [0.5, 0.5],
+    "scale": 0.6
+  },
+  "skiff_jade": {
+    "src": "/assets/skiff_amber.webp",
+    "pivot": [0.5, 0.5],
+    "scale": 0.6,
+    "tint": "#5eead4"
+  },
+  "glow_soft": {
+    "src": "/assets/glow_soft.webp",
+    "pivot": [0.5, 0.5],
+    "scale": 0.75,
+    "blend": "lighter"
+  },
+  "star_spark": {
+    "src": "/assets/star_spark.webp",
+    "pivot": [0.5, 0.5],
+    "scale": 0.5,
+    "blend": "lighter"
+  },
+  "vortex_twirl": {
+    "src": "/assets/vortex_twirl.webp",
+    "pivot": [0.5, 0.5],
+    "scale": 1,
+    "blend": "lighter"
+  },
+  "lily_pad_01": {
+    "src": "/assets/lily_pad_01.webp",
+    "pivot": [0.5, 0.5],
+    "scale": 0.55,
+    "tint": "#34d399"
+  }
+}
