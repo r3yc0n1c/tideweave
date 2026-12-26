@@ -4,6 +4,8 @@ import { LakeRenderer } from "./render/canvas";
 import { DebugOverlay, parseDebugEnabled } from "./render/debugOverlay";
 import { PracticePond } from "./practice/pond";
 import { WsClient } from "./net/wsClient";
+import { InputFlagGliding, InputFlagPulse } from "./net/protocol";
+import { InputController } from "./input/controller";
 
 const API_ORIGIN = import.meta.env.VITE_API_ORIGIN ?? "http://localhost:51337";
 const pill = document.getElementById("status-pill");
@@ -18,6 +20,7 @@ const pond = new PracticePond(204);
 camera.snapTo(pond.boat.x, pond.boat.y);
 
 let debugWs: WsClient | null = null;
+const liveSockets: WsClient[] = [];
 const overlay = new DebugOverlay({
   initialEnabled: parseDebugEnabled(window.location.search),
   onToggle: (enabled) => {
@@ -55,11 +58,7 @@ window.addEventListener("keydown", (event) => {
 });
 if (overlay.enabled) ensureDebugSocket();
 
-let target: { x: number; y: number } | null = null;
-let pointerDownAt = 0;
-let pointerStartX = 0;
-let pointerStartY = 0;
-let pointerMoved = false;
+let practiceTarget: { x: number; y: number } | undefined;
 let lastVortexAt = 0;
 
 function resize(): void {
@@ -68,53 +67,65 @@ function resize(): void {
 }
 window.addEventListener("resize", resize);
 
-function screenPoint(e: PointerEvent): { x: number; y: number } {
-  const rect = canvas!.getBoundingClientRect();
-  return camera.screenToWorld(e.clientX - rect.left, e.clientY - rect.top);
-}
+const input = new InputController({
+  camera,
+  getBoatPosition: () => pond.boat,
+  onInput: (packet) => {
+    const flags =
+      (packet.gliding ? InputFlagGliding : 0) |
+      (packet.pulse ? InputFlagPulse : 0);
+    for (const ws of liveSockets) {
+      ws.sendInput({ targetX: packet.targetX, targetY: packet.targetY, flags });
+    }
+    if (packet.pulse) pond.pulse();
+    practiceTarget = packet.gliding
+      ? { x: packet.targetX, y: packet.targetY }
+      : undefined;
+  },
+});
+input.bind(canvas);
+
+let vortexPointerId: number | null = null;
+let vortexStartX = 0;
+let vortexStartY = 0;
+let vortexDrag = false;
 
 canvas.addEventListener("pointerdown", (e) => {
-  canvas.setPointerCapture(e.pointerId);
-  pointerDownAt = performance.now();
-  pointerStartX = e.clientX;
-  pointerStartY = e.clientY;
-  pointerMoved = false;
-  target = screenPoint(e);
+  if (vortexPointerId !== null) return;
+  vortexPointerId = e.pointerId;
+  vortexStartX = e.clientX;
+  vortexStartY = e.clientY;
+  vortexDrag = false;
 });
 
 canvas.addEventListener("pointermove", (e) => {
-  if (!canvas.hasPointerCapture(e.pointerId)) return;
-  if (Math.hypot(e.clientX - pointerStartX, e.clientY - pointerStartY) > 12) {
-    pointerMoved = true;
+  if (e.pointerId !== vortexPointerId) return;
+  if (Math.hypot(e.clientX - vortexStartX, e.clientY - vortexStartY) >= 12) {
+    vortexDrag = true;
   }
-  target = screenPoint(e);
-  if (pointerMoved) {
-    const now = performance.now();
-    if (now - lastVortexAt > 220) {
-      lastVortexAt = now;
-      const p = screenPoint(e);
-      pond.addVortex(p.x, p.y);
-    }
-  }
+  if (!vortexDrag) return;
+  const now = performance.now();
+  if (now - lastVortexAt <= 220) return;
+  lastVortexAt = now;
+  const rect = canvas!.getBoundingClientRect();
+  const p = camera.screenToWorld(e.clientX - rect.left, e.clientY - rect.top);
+  pond.addVortex(p.x, p.y);
 });
 
-function endPointer(e: PointerEvent): void {
-  if (!canvas!.hasPointerCapture(e.pointerId)) return;
-  canvas!.releasePointerCapture(e.pointerId);
-  const elapsed = performance.now() - pointerDownAt;
-  if (!pointerMoved && elapsed < 180) {
-    pond.pulse();
-  }
-  target = null;
+function clearVortexPointer(e: PointerEvent): void {
+  if (e.pointerId !== vortexPointerId) return;
+  vortexPointerId = null;
+  vortexDrag = false;
 }
-canvas.addEventListener("pointerup", endPointer);
-canvas.addEventListener("pointercancel", endPointer);
+canvas.addEventListener("pointerup", clearVortexPointer);
+canvas.addEventListener("pointercancel", clearVortexPointer);
 
 let lastFrame = performance.now();
 function frame(now: number): void {
   const dt = Math.min((now - lastFrame) / 1000, 0.1);
   lastFrame = now;
-  pond.step(dt, target ?? undefined);
+  input.update(now);
+  pond.step(dt, practiceTarget);
   camera.follow(pond.boat.x, pond.boat.y, dt);
   renderer.render(pond, camera, overlay);
   requestAnimationFrame(frame);
